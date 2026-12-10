@@ -1,0 +1,6 @@
+{
+  "name": "Offroad Odyssey",
+  "description": "3D off-road 4x4 exploration and driving game set in Green Valley with real-time suspension physics, dynamic weather, multiple cameras, and a 3D garage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe multiplayer player profile and presence (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "In-game driver name (2-24 chars)" },
+        "avatarSeed": { "type": "integer", "description": "Avatar color badge seed (0-7)" },
+        "friendCode": { "type": "string", "description": "Unique friend code (e.g., OD-4K9M)" },
+        "online": { "type": "boolean", "description": "Live presence indicator" },
+        "currentRoomCode": { "type": "string", "description": "Active room code or empty string" },
+        "selectedVehicleId": { "type": "string", "description": "Last selected vehicle ID" },
+        "selectedPaintId": { "type": "string", "description": "Last selected paint ID" },
+        "lastSeenAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last heartbeat" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["uid", "displayName", "avatarSeed", "friendCode", "online", "currentRoomCode", "selectedVehicleId", "selectedPaintId", "lastSeenAt", "createdAt", "updatedAt"]
+    },
+    "FriendCodeEntry": {
+      "title": "FriendCodeEntry",
+      "description": "Direct-lookup directory mapping a unique friend code to a player UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarSeed": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "avatarSeed", "createdAt"]
+    },
+    "FriendRecord": {
+      "title": "FriendRecord",
+      "description": "Owner-scoped friend entry under a player's friends subcollection.",
+      "type": "object",
+      "properties": {
+        "friendUid": { "type": "string" },
+        "friendName": { "type": "string" },
+        "friendCode": { "type": "string" },
+        "avatarSeed": { "type": "integer" },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["friendUid", "friendName", "friendCode", "avatarSeed", "addedAt"]
+    },
+    "PlayerReport": {
+      "title": "PlayerReport",
+      "description": "Owner-scoped player conduct report submitted from in-game chat.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "reportedUid": { "type": "string" },
+        "reportedName": { "type": "string" },
+        "roomId": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "reportedUid", "reportedName", "roomId", "reason", "createdAt"]
+    },
+    "RoomCodeIndex": {
+      "title": "RoomCodeIndex",
+      "description": "Unique room code registry resolving short join codes (e.g., OFF472) to room document IDs.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "publicRoom": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "hostUid", "publicRoom", "createdAt"]
+    },
+    "MultiplayerRoom": {
+      "title": "MultiplayerRoom",
+      "description": "Authoritative multiplayer room metadata, world settings, membership, and challenge state.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "roomName": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "maxPlayers": { "type": "integer" },
+        "mapId": { "type": "string", "enum": ["green_valley"] },
+        "weather": { "type": "string", "enum": ["SUNNY", "CLOUDY", "RAIN", "FOG", "THUNDERSTORM"] },
+        "timeOfDay": { "type": "string", "enum": ["DAWN", "DAY", "GOLDEN_HOUR", "NIGHT"] },
+        "gameMode": { "type": "string", "enum": ["FREE_ROAM", "CHECKPOINT_RACE", "TRAIL_CONVOY"] },
+        "publicRoom": { "type": "boolean" },
+        "passwordProtected": { "type": "boolean" },
+        "passwordHash": { "type": "string" },
+        "vehicleRestriction": { "type": "string", "enum": ["ALL", "SUV_ONLY", "TRUCK_ONLY", "CRAWLER_ONLY"] },
+        "status": { "type": "string", "enum": ["WAITING", "PLAYING", "CLOSED"] },
+        "memberUids": { "type": "array" },
+        "activeCheckpointId": { "type": "string" },
+        "challengeWinnerUid": { "type": "string" },
+        "challengeWinnerName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "roomCode", "roomName", "hostUid", "maxPlayers", "mapId", "weather", "timeOfDay",
+        "gameMode", "publicRoom", "passwordProtected", "passwordHash", "vehicleRestriction",
+        "status", "memberUids", "activeCheckpointId", "challengeWinnerUid", "challengeWinnerName",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "RoomMember": {
+      "title": "RoomMember",
+      "description": "Lobby roster entry for an active player inside a multiplayer room.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarSeed": { "type": "integer" },
+        "vehicleId": { "type": "string" },
+        "paintId": { "type": "string" },
+        "wheelStyleId": { "type": "string" },
+        "ready": { "type": "boolean" },
+        "connected": { "type": "boolean" },
+        "helpRequested": { "type": "boolean" },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "lastHeartbeatAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "avatarSeed", "vehicleId", "paintId", "wheelStyleId", "ready", "connected", "helpRequested", "joinedAt", "lastHeartbeatAt"]
+    },
+    "VehicleSyncState": {
+      "title": "VehicleSyncState",
+      "description": "Real-time vehicle physics telemetry packet per player in a room.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "z": { "type": "number" },
+        "qx": { "type": "number" },
+        "qy": { "type": "number" },
+        "qz": { "type": "number" },
+        "qw": { "type": "number" },
+        "vx": { "type": "number" },
+        "vy": { "type": "number" },
+        "vz": { "type": "number" },
+        "avx": { "type": "number" },
+        "avy": { "type": "number" },
+        "avz": { "type": "number" },
+        "steerAngle": { "type": "number" },
+        "wheelSpin": { "type": "number" },
+        "compFL": { "type": "number" },
+        "compFR": { "type": "number" },
+        "compRL": { "type": "number" },
+        "compRR": { "type": "number" },
+        "throttle": { "type": "number" },
+        "brake": { "type": "number" },
+        "speedKmh": { "type": "number" },
+        "headlightsOn": { "type": "boolean" },
+        "awd": { "type": "boolean" },
+        "terrainType": { "type": "string" },
+        "seq": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "x", "y", "z", "qx", "qy", "qz", "qw", "vx", "vy", "vz", "avx", "avy", "avz", "steerAngle", "wheelSpin", "compFL", "compFR", "compRL", "compRR", "throttle", "brake", "speedKmh", "headlightsOn", "awd", "terrainType", "seq", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Room chat message or quick-chat callout scoped to room memberUids.",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "quickMessage": { "type": "boolean" },
+        "systemNotice": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "text", "quickMessage", "systemNotice", "memberUids", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public-safe player profile and live online status."
+    },
+    "/users/{userId}/friends/{friendUid}": {
+      "schema": { "$ref": "#/entities/FriendRecord" },
+      "description": "Owner-scoped friends list."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/PlayerReport" },
+      "description": "Owner-scoped player conduct reports."
+    },
+    "/friend_codes/{code}": {
+      "schema": { "$ref": "#/entities/FriendCodeEntry" },
+      "description": "Direct friend code lookup directory."
+    },
+    "/room_codes/{code}": {
+      "schema": { "$ref": "#/entities/RoomCodeIndex" },
+      "description": "Unique room code registry resolving codes to rooms."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/MultiplayerRoom" },
+      "description": "Authoritative multiplayer room session."
+    },
+    "/rooms/{roomId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/RoomMember" },
+      "description": "Room player roster entries."
+    },
+    "/rooms/{roomId}/vehicle_states/{memberUid}": {
+      "schema": { "$ref": "#/entities/VehicleSyncState" },
+      "description": "Real-time physics telemetry per player."
+    },
+    "/rooms/{roomId}/chat/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "In-room text and quick-chat messages."
+    }
+  }
+}

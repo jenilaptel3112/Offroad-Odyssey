@@ -1,0 +1,120 @@
+name: Build Offroad Odyssey Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_tests:
+        description: "Run local unit tests before building the APK"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build Native Android Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Android project structure
+        run: |
+          set -euo pipefail
+          for required in settings.gradle.kts build.gradle.kts app/build.gradle.kts gradlew; do
+            if [ ! -f "$required" ]; then
+              echo "::error::Missing required Android project file: $required"
+              exit 1
+            fi
+          done
+          echo "Native Android Gradle project verified."
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses and install platform-tools
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "::error::ANDROID_HOME / ANDROID_SDK_ROOT is not set."
+            exit 1
+          fi
+          mkdir -p "$SDK_ROOT/licenses"
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools"
+          echo "Android SDK ready at $SDK_ROOT"
+
+      - name: Prepare debug signing keystore
+        run: |
+          set -euo pipefail
+          if [ -f "debug.keystore" ]; then
+            echo "Using existing debug.keystore."
+          elif [ -f "debug.keystore.base64" ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+            echo "Decoded debug.keystore from debug.keystore.base64 (preserves Firebase OAuth SHA-1)."
+          else
+            echo "Generating fresh fallback debug.keystore..."
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          if [ ! -s "debug.keystore" ]; then
+            echo "::error::debug.keystore is empty or could not be created."
+            exit 1
+          fi
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for Gradle wrapper
+        run: chmod +x ./gradlew
+
+      - name: Run unit tests (optional)
+        if: ${{ inputs.run_tests }}
+        run: ./gradlew :app:testDebugUnitTest --stacktrace --console=plain
+
+      - name: Build Debug APK
+        run: |
+          set -euo pipefail
+          ./gradlew :app:assembleDebug --stacktrace --console=plain
+
+      - name: Verify APK output and prepare downloadable package
+        run: |
+          set -euo pipefail
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_PATH" ] || [ ! -s "$APK_PATH" ]; then
+            echo "::error::Expected APK not found or empty at $APK_PATH"
+            exit 1
+          fi
+          mkdir -p dist
+          cp "$APK_PATH" "dist/OFFROAD-ODYSSEY.apk"
+          echo "APK built successfully:"
+          ls -lh "$APK_PATH" "dist/OFFROAD-ODYSSEY.apk"
+          sha256sum "dist/OFFROAD-ODYSSEY.apk"
+
+      - name: Upload OFFROAD-ODYSSEY.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OFFROAD-ODYSSEY-APK
+          path: |
+            dist/OFFROAD-ODYSSEY.apk
+            app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
